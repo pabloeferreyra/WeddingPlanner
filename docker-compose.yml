@@ -78,17 +78,9 @@ services:
         condition: service_healthy
       rustfs:
         condition: service_healthy
-    networks:
-      - internal-services
-      - outbound
     restart: unless-stopped
 
 volumes:
   clamav_data:
   rustfs_data:
   aspnet_keys:
-
-networks:
-  internal-services:
-    internal: true
-  outbound:
