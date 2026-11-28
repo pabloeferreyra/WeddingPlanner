@@ -14,9 +14,6 @@ services:
       timeout: 10s
       retries: 5
       start_period: 12m
-    networks:
-      - internal-services
-      - outbound
     restart: unless-stopped
 
   rustfs:
@@ -36,8 +33,6 @@ services:
       timeout: 3s
       retries: 10
       start_period: 20s
-    networks:
-      - internal-services
     restart: unless-stopped
 
   web:
