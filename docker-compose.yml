@@ -7,7 +7,7 @@ services:
       CLAMD_CONF_AlertEncryptedDoc: "yes"
     volumes:
       - clamav_data:/var/lib/clamav
-    mem_limit: 4g
+    mem_limit: 1g
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]
       interval: 30s
@@ -75,7 +75,7 @@ services:
       - aspnet_keys:/root/.aspnet/DataProtection-Keys
     depends_on:
       clamav:
-        condition: service_started
+        condition: service_healthy
       rustfs:
         condition: service_healthy
     networks:

@@ -63,7 +63,7 @@ el nombre de la red; `DB_PORT` es el puerto interno de PostgreSQL. Conecta solo 
 a la red existente:
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.database-network.yml up -d --build web rustfs clamav
+docker compose -f docker-compose.yml up -d --build web rustfs clamav
 ```
 
 La red debe existir previamente y PostgreSQL ya debe estar conectado a ella; el
@@ -143,7 +143,7 @@ Para configurar RustFS:
    conservan en `rustfs_data` y las firmas en `clamav_data`.
 3. Si necesitas administrar RustFS desde el host, habilita **temporalmente** su
    override opcional, que publica los puertos únicamente en `127.0.0.1`:
-   `docker compose -f docker-compose.yml -f docker-compose.rustfs.yml up -d rustfs`.
+   `docker compose -f docker-compose.yml up -d rustfs`.
    Esto recrea RustFS conservando su volumen y lo conecta temporalmente también a
    `outbound` para habilitar el acceso desde el host. En un VPS remoto utiliza un
    túnel SSH hacia localhost; no abras esos puertos públicamente.
