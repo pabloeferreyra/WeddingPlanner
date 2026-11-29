@@ -1,6 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using WeddingPlanner.Application.UseCases.Notifications;
 using WeddingPlanner.Web.Models;
 

@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using WeddingPlanner.Application.Abstractions.Services;
 
 namespace WeddingPlanner.Infrastructure.Storage;

@@ -1,13 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Application.Abstractions.Services;
 using WeddingPlanner.Application.Implementations;
 using WeddingPlanner.Core.Domain.Entities;
+using WeddingPlanner.Infrastructure;
 using WeddingPlanner.Infrastructure.Data;
 using WeddingPlanner.Infrastructure.Storage;
 
@@ -45,6 +43,95 @@ public class VendorDocumentStorageTests
         await fixture.Service.DeleteStoredAsync(fixture.VendorId, document.Id, "coordinator", default);
         Assert.Empty(fixture.Documents.Items);
         Assert.Empty(fixture.Storage.Objects);
+    }
+
+    [Fact]
+    public async Task Disabled_authorization_allows_all_operations_without_a_user()
+    {
+        var fixture = new Fixture();
+        fixture.Authorization.RequireCoordinatorAuthorization = false;
+        var document = await fixture.Upload(null);
+        await using (var downloaded = await fixture.Service.DownloadAsync(fixture.VendorId, document.Id, null, default))
+        {
+            using var buffer = new MemoryStream();
+            await downloaded.CopyToAsync(buffer);
+            Assert.Equal(fixture.Content, buffer.ToArray());
+        }
+        await fixture.Service.DeleteStoredAsync(fixture.VendorId, document.Id, null, default);
+        Assert.Empty(fixture.Documents.Items);
+        Assert.Empty(fixture.Storage.Objects);
+        Assert.Equal(2, fixture.Scanner.Calls);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("wrong-vendor")]
+    [InlineData("missing-wedding")]
+    public async Task Disabled_authorization_still_requires_a_valid_assignment_and_wedding(string invalid)
+    {
+        var fixture = new Fixture();
+        fixture.Authorization.RequireCoordinatorAuthorization = false;
+        var document = await fixture.Upload(null);
+        if (invalid == "missing") fixture.Assignments.Items.Remove(fixture.Assignment.Id);
+        else if (invalid == "wrong-vendor") fixture.Assignment.VendorId = Guid.NewGuid();
+        else fixture.Assignment.WeddingId = Guid.NewGuid();
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => fixture.Upload(null));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            fixture.Service.DownloadAsync(fixture.VendorId, document.Id, null, default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            fixture.Service.DeleteStoredAsync(fixture.VendorId, document.Id, null, default));
+        Assert.Single(fixture.Storage.Objects);
+        Assert.Single(fixture.Documents.Items);
+    }
+
+    [Theory]
+    [InlineData("other", "coordinator")]
+    [InlineData(null, "coordinator")]
+    [InlineData(" ", "coordinator")]
+    [InlineData("coordinator", null)]
+    public async Task Enabled_authorization_rejects_non_coordinators_on_all_operations(string? userId, string? coordinatorId)
+    {
+        var fixture = new Fixture();
+        var document = await fixture.Upload();
+        fixture.Wedding.CoordinatorId = coordinatorId;
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => fixture.Upload(userId));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            fixture.Service.DownloadAsync(fixture.VendorId, document.Id, userId, default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            fixture.Service.DeleteStoredAsync(fixture.VendorId, document.Id, userId, default));
+        Assert.Single(fixture.Storage.Objects);
+        Assert.Single(fixture.Documents.Items);
+    }
+
+    [Theory]
+    [InlineData("Development", "false", true)]
+    [InlineData("Production", "false", false)]
+    [InlineData("Production", "true", true)]
+    [InlineData("Production", null, true)]
+    public async Task Authorization_configuration_is_validated_at_startup(string environment, string? required, bool valid)
+    {
+        var configuration = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=validation"
+        };
+        if (required is not null)
+            configuration["DocumentAuthorization:RequireCoordinatorAuthorization"] = required;
+        using var host = new HostBuilder()
+            .UseEnvironment(environment)
+            .ConfigureAppConfiguration(builder => builder.AddInMemoryCollection(configuration))
+            .ConfigureServices((context, services) => services.AddInfrastructure(context.Configuration))
+            .Build();
+        if (valid)
+        {
+            await host.StartAsync();
+            Assert.Equal(required != "false", host.Services.GetRequiredService<IOptions<DocumentAuthorizationOptions>>()
+                .Value.RequireCoordinatorAuthorization);
+            await host.StopAsync();
+        }
+        else
+            await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync());
     }
 
     [Theory]
@@ -368,16 +455,18 @@ public class VendorDocumentStorageTests
         public readonly FakeStorage Storage = new();
         public readonly FakeScanner Scanner = new();
         public readonly FileStorageOptions Options = new();
+        public readonly DocumentAuthorizationOptions Authorization = new();
+        public readonly Wedding Wedding = new() { CoordinatorId = "coordinator" };
         public readonly VendorDocumentService Service;
         public readonly byte[] Content = CreatePdf();
 
         public Fixture(IFileSecurityScanner? scanner = null)
         {
-            var wedding = new Wedding { CoordinatorId = "coordinator" };
-            Assignment = new VendorAssignment { VendorId = VendorId, WeddingId = wedding.Id };
+            Assignment = new VendorAssignment { VendorId = VendorId, WeddingId = Wedding.Id };
             Assignments.Items.Add(Assignment.Id, Assignment);
-            Service = new VendorDocumentService(Documents, Assignments, new FakeWeddings(wedding), Storage, scanner ?? Scanner,
-                Microsoft.Extensions.Options.Options.Create(Options), NullLogger<VendorDocumentService>.Instance);
+            Service = new VendorDocumentService(Documents, Assignments, new FakeWeddings(Wedding), Storage, scanner ?? Scanner,
+                Microsoft.Extensions.Options.Options.Create(Options), Microsoft.Extensions.Options.Options.Create(Authorization),
+                NullLogger<VendorDocumentService>.Instance);
         }
 
         public VendorDocument Document() => new()
@@ -385,8 +474,8 @@ public class VendorDocumentStorageTests
             VendorId = VendorId, VendorAssignmentId = Assignment.Id, DocumentName = "Contrato"
         };
 
-        public Task<VendorDocument> Upload() => Service.UploadAsync(
-            Document(), new MemoryStream(Content), "contract.pdf", "application/pdf", "coordinator", default);
+        public Task<VendorDocument> Upload(string? userId = "coordinator") => Service.UploadAsync(
+            Document(), new MemoryStream(Content), "contract.pdf", "application/pdf", userId, default);
     }
 
     private sealed class FakeStorage : IFileStorageService

@@ -1,5 +1,4 @@
 using Amazon.S3.Model;
-using WeddingPlanner.Infrastructure.Storage;
 
 namespace WeddingPlanner.Tests.Unit;
 
@@ -16,7 +15,7 @@ public class S3ResponseStreamTests
         stream.Dispose();
         Assert.Equal(1, inner.DisposeCount);
         Assert.Null(response.ResponseStream);
-        Assert.Throws<ObjectDisposedException>(() => stream.ReadByte());
+        Assert.Throws<ObjectDisposedException>(() => { _ = stream.ReadByte(); });
     }
 
     [Fact]
@@ -44,7 +43,7 @@ public class S3ResponseStreamTests
         if (asynchronous)
             await Assert.ThrowsAsync<IOException>(async () => _ = await stream.ReadAsync(new byte[1]));
         else
-            Assert.Throws<IOException>(() => stream.Read(new byte[1], 0, 1));
+            Assert.Throws<IOException>(() => { _ = stream.Read(new byte[1], 0, 1); });
         Assert.Null(response.ResponseStream);
         Assert.Equal(1, inner.DisposeCount);
     }
@@ -59,7 +58,7 @@ public class S3ResponseStreamTests
         var stream = new S3ResponseStream(response);
         var error = asynchronous
             ? await Assert.ThrowsAsync<AggregateException>(async () => _ = await stream.ReadAsync(new byte[1]))
-            : Assert.Throws<AggregateException>(() => stream.Read(new byte[1], 0, 1));
+            : Assert.Throws<AggregateException>(() => { _ = stream.Read(new byte[1], 0, 1); });
         Assert.IsType<IOException>(error.InnerExceptions[0]);
         Assert.IsType<InvalidOperationException>(error.InnerExceptions[1]);
         Assert.Equal(1, inner.DisposeCount);

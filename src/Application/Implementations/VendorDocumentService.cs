@@ -1,6 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Application.Abstractions.Services;
 using WeddingPlanner.Core.Domain.Entities;
@@ -14,6 +11,7 @@ public sealed class VendorDocumentService(
     IFileStorageService storage,
     IFileSecurityScanner scanner,
     IOptions<FileStorageOptions> options,
+    IOptions<DocumentAuthorizationOptions> authorizationOptions,
     ILogger<VendorDocumentService> logger) : IVendorDocumentService
 {
     public async Task<IEnumerable<VendorDocument>> GetAllVendorDocumentsAsync() => await repository.GetAllAsync();
@@ -44,11 +42,12 @@ public sealed class VendorDocumentService(
 
     public async Task<bool> CanAccessStoredDocumentAsync(Guid vendorId, Guid assignmentId, string? userId, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(userId)) return false;
         var assignment = await assignments.GetByIdAsync(assignmentId);
         if (assignment is null || assignment.VendorId != vendorId) return false;
         var wedding = await weddings.GetByIdAsync(assignment.WeddingId, cancellationToken);
-        return wedding?.CoordinatorId == userId;
+        if (wedding is null) return false;
+        return !authorizationOptions.Value.RequireCoordinatorAuthorization ||
+            (!string.IsNullOrWhiteSpace(userId) && wedding.CoordinatorId == userId);
     }
 
     public async Task<VendorDocument> UploadAsync(VendorDocument document, Stream content, string fileName, string contentType, string? userId, CancellationToken cancellationToken)

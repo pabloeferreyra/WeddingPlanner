@@ -1,6 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Application.Abstractions.Services;
 using WeddingPlanner.Application.UseCases.VendorDocuments;
@@ -121,7 +118,7 @@ public sealed class VendorDocumentsController(
             }
             catch (UnauthorizedAccessException)
             {
-                ModelState.AddModelError(nameof(model.VendorAssignmentId), "Inicia sesión como coordinador de la boda de esta contratación.");
+                ModelState.AddModelError(nameof(model.VendorAssignmentId), "No tienes acceso a esta contratación.");
                 return await DocumentForm(model);
             }
         }

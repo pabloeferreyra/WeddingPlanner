@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Application.Abstractions.Services;
@@ -46,6 +47,12 @@ public static class DependencyInjection
         services.AddOptions<ClamAvOptions>()
             .Bind(configuration.GetSection("Antivirus"))
             .Validate(options => options.IsValid(), "El antivirus debe estar habilitado y ser obligatorio, con opciones válidas.")
+            .ValidateOnStart();
+        services.AddOptions<DocumentAuthorizationOptions>()
+            .Bind(configuration.GetSection("DocumentAuthorization"))
+            .Validate<IHostEnvironment>((options, environment) =>
+                options.RequireCoordinatorAuthorization || environment.IsDevelopment(),
+                "La autorización de documentos solo puede desactivarse en Development.")
             .ValidateOnStart();
         services.AddScoped<IFileSecurityScanner, ClamAvFileSecurityScanner>();
         services.AddScoped<IFileStorageService, S3FileStorageService>();

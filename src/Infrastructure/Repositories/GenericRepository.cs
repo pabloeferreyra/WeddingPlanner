@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Infrastructure.Data;
 

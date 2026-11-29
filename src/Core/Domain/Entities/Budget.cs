@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace WeddingPlanner.Core.Domain.Entities;
 
 public class Budget

@@ -1,5 +1,5 @@
 namespace WeddingPlanner.Core.Domain.Enums;
-using System.ComponentModel.DataAnnotations;
+
 public enum TaskStatus
 {
     [Display(Name = "Por hacer")]

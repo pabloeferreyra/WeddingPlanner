@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using WeddingPlanner.Core.Domain.Entities;
 using WeddingPlanner.Core.Domain.Enums;
 

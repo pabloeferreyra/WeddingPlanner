@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
 using WeddingPlanner.Application.UseCases.Weddings;
 using WeddingPlanner.Core.Domain.Entities;
 using WeddingPlanner.Core.Domain.Enums;

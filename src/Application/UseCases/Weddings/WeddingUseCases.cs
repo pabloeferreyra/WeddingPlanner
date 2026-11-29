@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using WeddingPlanner.Application.Abstractions.Services;
 using WeddingPlanner.Application.Implementations;
 using WeddingPlanner.Core.Domain.Entities;

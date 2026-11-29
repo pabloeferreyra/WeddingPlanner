@@ -1,5 +1,4 @@
 namespace WeddingPlanner.Core.Domain.Enums;
-using System.ComponentModel.DataAnnotations;
 
 public enum PaymentStatus
 {

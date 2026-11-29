@@ -1,0 +1,16 @@
+global using System.Buffers.Binary;
+global using System.ComponentModel.DataAnnotations;
+global using System.Net;
+global using System.Net.Http.Headers;
+global using System.Text;
+global using Microsoft.AspNetCore.Antiforgery;
+global using Microsoft.AspNetCore.Builder;
+global using Microsoft.AspNetCore.Hosting;
+global using Microsoft.AspNetCore.Hosting.Server;
+global using Microsoft.AspNetCore.Hosting.Server.Features;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Options;
+global using WeddingPlanner.Infrastructure.Storage;

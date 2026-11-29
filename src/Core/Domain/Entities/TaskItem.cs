@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using WeddingPlanner.Core.Domain.Enums;
 using TaskStatus = WeddingPlanner.Core.Domain.Enums.TaskStatus;
 namespace WeddingPlanner.Core.Domain.Entities;

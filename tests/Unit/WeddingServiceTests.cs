@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using WeddingPlanner.Application.Abstractions.Persistence;
 using WeddingPlanner.Application.Implementations;
 using WeddingPlanner.Core.Domain.Entities;

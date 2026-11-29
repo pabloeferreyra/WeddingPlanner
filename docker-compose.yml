@@ -43,6 +43,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
+      DocumentAuthorization__RequireCoordinatorAuthorization: ${DOCUMENT_REQUIRE_COORDINATOR_AUTHORIZATION:-true}
       Antivirus__Host: clamav
       Antivirus__Port: "3310"
       Antivirus__Enabled: "true"

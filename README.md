@@ -363,11 +363,17 @@ La prueba aislada no sustituye la supervisión de FreshClam en el servicio norma
 
 ## Seguridad y mantenimiento de documentos
 
-Las descargas pasan por el servidor, verifican el coordinador y se entregan como adjuntos sin URL pública.
+Las descargas pasan por el servidor y se entregan como adjuntos sin URL pública.
+
+`DocumentAuthorization:RequireCoordinatorAuthorization` controla la autorización por coordinador para cargas, descargas, eliminaciones y listados. Es `true` por defecto. Aun desactivada, se comprueban el proveedor, la contratación y la existencia de la boda. En Compose se configura mediante `DOCUMENT_REQUIRE_COORDINATOR_AUTHORIZATION` (por defecto `true`); `.env.example` la desactiva explícitamente para desarrollo.
+
+Los archivos `appsettings.json` y `appsettings.Development.json` son locales y están ignorados por Git. La sección versionada en `src/Web/appsettings.example.json` muestra el valor seguro; para trabajar sin usuarios fuera de Compose, añade la misma sección a `appsettings.Development.json` con `RequireCoordinatorAuthorization` en `false`, o configura `DocumentAuthorization__RequireCoordinatorAuthorization=false` en el entorno de desarrollo.
+
+La aplicación rechaza el inicio con esta opción desactivada fuera de Development. No expongas Development públicamente: sin autorización por coordinador cualquier visitante puede acceder a los documentos. Antes de un despliegue público, implementa autenticación y asignación de coordinadores, utiliza un entorno distinto de Development y configura la opción en `true`.
 
 El stream y la respuesta S3 se liberan al completar o fallar la copia temporal, antes del análisis y la entrega.
 
-Los listados filtran por proveedor, asignación y coordinador en PostgreSQL, sin seguimiento EF ni consultas por documento.
+Los listados filtran en PostgreSQL por proveedor, asignación y boda, y por coordinador cuando corresponde, sin seguimiento EF ni consultas por documento.
 
 Si falla el registro después de subir, se intenta borrar el objeto. Si la compensación falla, se registra la clave para su limpieza manual.
 

@@ -1,7 +1,5 @@
 namespace WeddingPlanner.Core.Domain.Enums;
 
-using System.ComponentModel.DataAnnotations;
-
 public enum CompanionAttendanceStatus
 {
     [Display(Name = "Pendiente")]
